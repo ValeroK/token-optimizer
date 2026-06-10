@@ -22,6 +22,23 @@ The two upstreams turn out to be **complementary halves of the same pipeline**, 
 
 ---
 
+## Licensing & compliance (upstreams differ — important)
+
+The two upstreams are under **different** permissive licenses:
+- **caveman** — **MIT** (Copyright (c) 2026 Julius Brussee). `vendor/caveman/LICENSE`.
+- **headroom** — **Apache License 2.0** (Copyright 2025 Headroom Contributors), ships a `NOTICE`. `vendor/headroom/LICENSE` + `vendor/headroom/NOTICE`.
+
+MIT + Apache-2.0 are fully compatible and combinable (both permissive, no copyleft, commercial use OK; no GPL in the mix). These are obligations, not blockers. Rules to follow so we don't override/misrepresent upstream licenses:
+
+1. **Root `LICENSE` (MIT) covers only our own authored files** — not the vendored trees. Keep the root LICENSE pure MIT (so license scanners read it correctly); do not relicense headroom. State scope in README/CLAUDE.md.
+2. **Preserve upstream `LICENSE` + `NOTICE`** — `git subtree` keeps `vendor/caveman/LICENSE`, `vendor/headroom/LICENSE`, and `vendor/headroom/NOTICE`. Never delete them (satisfies MIT notice + Apache §4(a)/(c)/(d)).
+3. **Add a root `NOTICE`** at vendoring time: our copyright line + reproduce/point to headroom's NOTICE attribution. Required by Apache §4(d) on redistribution. Add a `THIRD-PARTY-LICENSES.md` summarizing: own=MIT, vendor/caveman=MIT, vendor/headroom=Apache-2.0.
+4. **Avoid modifying Apache-licensed files** (Apache §4(b) requires marking changed files). The planned sha256 pin to `vendor/headroom/headroom/tools.json` would trigger this — **prefer enforcing the pinned hashes from our own wrapper/config rather than editing the vendored `tools.json`**. If we must edit it, add a prominent "modified by token-optimizer" note in that file and the sync script.
+5. **Trademark (Apache §6):** use the "Headroom" / "caveman" names only descriptively (origin/attribution), not as our branding.
+6. **Downstream ML caveat (from headroom NOTICE):** some sentence-transformer models (relevant to `kompress-base`) may carry training-data licensing restrictions for commercial use — surface this in README if shipping/commercializing.
+
+---
+
 ## Target structure
 
 ```
@@ -129,7 +146,7 @@ Trigger/confirm: `headroom tools doctor` (shows each tool's state, path, version
 Get-FileHash -Algorithm SHA256 "$env:LOCALAPPDATA\headroom\bin\difft-0.64.0-windows-x86_64\difft.exe"
 Get-FileHash -Algorithm SHA256 "$env:LOCALAPPDATA\headroom\bin\scc-3.5.0-windows-x86_64\scc.exe"
 ```
-Compare against the checksums on the upstream difftastic 0.64.0 / scc 3.5.0 release pages, then paste verified values into the `sha256` fields. **Caveat (ownership rule):** `tools.json` lives under `vendor/**`, which is regenerated on sync — pinned hashes would be wiped by the next `subtree pull`. So apply the pin as a **post-sync patch step in `scripts/sync-upstreams.*`** (re-write the verified `sha256` values after the pull), not as a manual edit to the mirror. Once pinned, Headroom enforces them and refuses any mismatch.
+Compare against the checksums on the upstream difftastic 0.64.0 / scc 3.5.0 release pages. **Caveat (ownership + license):** `tools.json` lives under `vendor/**` (regenerated on sync, so manual hashes get wiped) *and* is Apache-2.0 (editing it triggers the §4(b) "state changes" obligation — see Licensing & compliance). **Preferred:** enforce the verified hashes from our own wrapper/config (e.g. a post-download `Get-FileHash` check in the bootstrap/sync script that fails on mismatch), leaving the vendored `tools.json` pristine. If you instead choose to pin in-file, do it as a post-sync patch step in `scripts/sync-upstreams.*` AND add a prominent "modified by token-optimizer" note to satisfy §4(b).
 
 **4. Confirm no other egress is active (all off by default — verify not enabled).**
 - License cloud (`app.headroomlabs.ai`): off unless `license_key` set — leave unset.
