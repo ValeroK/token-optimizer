@@ -1,0 +1,19 @@
+# Node
+node_modules/
+dist/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Rust / headroom build artifacts
+target/
+
+# caveman runtime flag
+.caveman-active
+
+# OS / editor
+.DS_Store
+Thumbs.db
